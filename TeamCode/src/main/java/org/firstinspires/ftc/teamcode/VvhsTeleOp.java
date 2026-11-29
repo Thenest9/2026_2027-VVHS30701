@@ -3,6 +3,8 @@ package org.firstinspires.ftc.teamcode;
 
 import com.pedropathing.revhub.localizers.PinpointLocalizer;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
+import com.qualcomm.hardware.limelightvision.LLResult;
+import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -15,7 +17,11 @@ import com.qualcomm.robotcore.hardware.DigitalChannel;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
+import com.qualcomm.robotcore.util.Range;
 
+import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
+
+import java.util.List;
 
 
 @TeleOp(name="VvhsTeleOp")
@@ -30,7 +36,15 @@ public class VvhsTeleOp extends LinearOpMode {
      DcMotorEx launcher=null;
      DcMotor intake =null;
      CRServo transferBlock;
-     DcMotor turretrotateer=null;
+     DcMotor turret=null;
+
+    Limelight3A limelight;
+    boolean autoAim = false;
+    double speedModifier = 0.03;
+    double degreeOfError = 4.0;
+
+    double distanceMeters;
+    double distanceInches;
 
     private GoBildaPinpointDriver pinpoint=null;
 
@@ -39,7 +53,7 @@ public class VvhsTeleOp extends LinearOpMode {
 
         //Init
         //Initialize all Wheel Motors
-        frontLeft = hardwareMap.get(DcMotor.class, "frontLeft");
+        frontLeft = hardwareMap.get(DcMotor.class, "f   rontLeft");
         backLeft = hardwareMap.get(DcMotor.class, "backLeft");
         frontRight = hardwareMap.get(DcMotor.class, "frontRight");
         backRight = hardwareMap.get(DcMotor.class, "backRight");
@@ -47,21 +61,26 @@ public class VvhsTeleOp extends LinearOpMode {
 
         intake = hardwareMap.get(DcMotor.class, "intake");
         launcher = hardwareMap.get(DcMotorEx.class, "launcher");
-        transferBlock = hardwareMap.get(CRServo.class, "transferBlock");
+//        transferBlock = hardwareMap.get(CRServo.class, "transferBlock");
 
         pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
 
+//        limelight = hardwareMap.get(Limelight3A.class, "limelight");
+//        limelight.start();
+
         frontLeft.setDirection(DcMotor.Direction.REVERSE);
         frontRight.setDirection(DcMotor.Direction.FORWARD);
-        backRight.setDirection(DcMotor.Direction.FORWARD);
-        backLeft.setDirection(DcMotorSimple.Direction.REVERSE);
+        backRight.setDirection(DcMotor.Direction.REVERSE);
+        backLeft.setDirection(DcMotorSimple.Direction.FORWARD);
 
 
 
-        intake.setDirection(DcMotorSimple.Direction.REVERSE);
+//        intake.setDirection(DcMotorSimple.Direction.REVERSE);
         launcher.setDirection(DcMotorSimple.Direction.REVERSE);
 
         launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+
+
 
         // Wait for the game to start (driver presses START)
         telemetry.addData("Status", "Initialized");
@@ -86,80 +105,30 @@ public class VvhsTeleOp extends LinearOpMode {
                 intake.setPower(-0.4);
                 launcher.setVelocity(-2000);
             }
+            else
             {
                 intake.setPower(0);
             }
+//
+////            if(gamepad1.square)
+////            {
+////                transferBlock.setPower(-0.5);
+////            }
+////            else {
+////                transferBlock.setPower(0);
+////            }
+//
+//            telemetry.addData("Shooter: ", launcher.getVelocity());
+//
+//            if (gamepad2.right_trigger > 0.1)
+//            {
+//                launcher.setVelocity(1700);
+//            }
+//            else
+//            {
+//                launcher.setVelocity(0);
+//            }
 
-            if(gamepad1.square)
-            {
-                transferBlock.setPower(-0.5);
-            }
-            else {
-                transferBlock.setPower(0);
-            }
-
-            telemetry.addData("Shooter: ", launcher.getVelocity());
-            if (gamepad2.right_trigger > 0.1)
-            {
-                launcher.setVelocity(1700);
-            }
-            else
-            {
-                launcher.setVelocity(0);
-            }
-
-        }
-    }
-
-
-    public void shooterFunction(){
-        telemetry.addData("Shooter: ", launcher.getVelocity());
-//        if(gamepad2.left_bumper)
-//        {
-//            turretrotateer.setPower(1);
-//        }
-//        if(gamepad2.right_bumper)
-//        {
-//            turretrotateer.setPower(-1);
-//        }
-//        else {
-//            turretrotateer.setPower(0);
-//        }
-
-        if (gamepad2.right_trigger > 0.1)
-        {
-            launcher.setVelocity(1700);
-        }
-        else
-        {
-            launcher.setVelocity(0);
-        }
-
-//        if(gamepad1.dpad_up)
-//        {
-//            spring.setPosition(0.5);
-//        }
-//        if(gamepad1.dpad_down)
-//        {
-//            spring.setPosition(0);
-//        }
-
-
-    }
-
-    public void intaker()
-    {
-        if (gamepad1.left_trigger > 0.1 || gamepad2.left_trigger > 0.1)
-        {
-            intake.setPower(1);
-        }
-        else if(gamepad1.triangle || gamepad2.triangle)
-        {
-            intake.setPower(-0.4);
-            launcher.setVelocity(-2000);
-        }
-        {
-            intake.setPower(0);
         }
     }
 
@@ -168,16 +137,17 @@ public class VvhsTeleOp extends LinearOpMode {
         double max;
 
         // uses left joystick to go forward & strafe, and right joystick to rotate.
-        double vertical = -gamepad1.left_stick_y;  // Note: pushing stick forward gives negative value
-        double strafe = gamepad1.left_stick_x;
-        double rotate =  gamepad1.right_stick_x;
+        // POV Mode uses left joystick to go forward & strafe, and right joystick to rotate.
+        double axial = -gamepad1.left_stick_y;  // Note: pushing stick forward gives negative value
+        double lateral =  gamepad1.left_stick_x;
+        double turn  =  gamepad1.right_stick_x;
 
         // Combine the joystick requests for each axis-motion to determine each wheel's power.
         // Set up a variable for each drive wheel to save the power level for telemetry.
-        double frontLeftPower = vertical + strafe + rotate;
-        double frontRightPower = vertical - strafe - rotate;
-        double backLeftPower = vertical - strafe + rotate;
-        double backRightPower = vertical + strafe - rotate;
+        double frontLeftPower  = axial + lateral + turn;
+        double frontRightPower = axial - lateral - turn;
+        double backLeftPower   = axial - lateral + turn;
+        double backRightPower  = axial + lateral - turn;
 
         // Normalize the values so no wheel power exceeds 100%
         // This ensures that the robot maintains the desired motion.
@@ -204,4 +174,6 @@ public class VvhsTeleOp extends LinearOpMode {
         telemetry.addData("Back  left/Right", "%4.2f, %4.2f", backLeftPower, backRightPower);
         telemetry.update();
     }
+
+   
 }
