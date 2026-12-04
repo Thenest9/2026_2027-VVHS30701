@@ -109,7 +109,7 @@ public class VvhsTeleOp extends LinearOpMode {
             else
             {
                 intake.setPower(0);
-            }
+            }//this is a comment
 //
 ////            if(gamepad1.square)
 ////            {
