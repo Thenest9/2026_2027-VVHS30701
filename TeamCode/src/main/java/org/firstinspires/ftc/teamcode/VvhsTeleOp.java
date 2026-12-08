@@ -34,7 +34,8 @@ public class VvhsTeleOp extends LinearOpMode {
      //declaring the motors as null instead of just leaving them blank is an ick
      DcMotor frontRight = null;
      DcMotor backRight = null;
-     DcMotorEx launcher=null;
+     DcMotorEx shooterL;
+     DcMotorEx shooterR;
      DcMotor intake =null;
      CRServo transferBlock;
      DcMotor turret=null;
@@ -54,32 +55,32 @@ public class VvhsTeleOp extends LinearOpMode {
 
         //Init
         //Initialize all Wheel Motors
-        frontLeft = hardwareMap.get(DcMotor.class, "f   rontLeft");
+        frontLeft = hardwareMap.get(DcMotor.class, "frontLeft");
         backLeft = hardwareMap.get(DcMotor.class, "backLeft");
         frontRight = hardwareMap.get(DcMotor.class, "frontRight");
         backRight = hardwareMap.get(DcMotor.class, "backRight");
 
 
         intake = hardwareMap.get(DcMotor.class, "intake");
-        launcher = hardwareMap.get(DcMotorEx.class, "launcher");
-//        transferBlock = hardwareMap.get(CRServo.class, "transferBlock");
-
-        pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
+        transferBlock = hardwareMap.get(CRServo.class, "transferBlock");
+//        pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
 
 //        limelight = hardwareMap.get(Limelight3A.class, "limelight");
 //        limelight.start();
 
-        frontLeft.setDirection(DcMotor.Direction.REVERSE);
-        frontRight.setDirection(DcMotor.Direction.FORWARD);
+        frontLeft.setDirection(DcMotor.Direction.FORWARD);
+        frontRight.setDirection(DcMotor.Direction.REVERSE);
         backRight.setDirection(DcMotor.Direction.REVERSE);
         backLeft.setDirection(DcMotorSimple.Direction.FORWARD);
 
+        intake.setDirection(DcMotorSimple.Direction.REVERSE);
 
 
-//        intake.setDirection(DcMotorSimple.Direction.REVERSE);
-        launcher.setDirection(DcMotorSimple.Direction.REVERSE);
+        shooterR = hardwareMap.get(DcMotorEx.class, "shooterR");
+        shooterL = hardwareMap.get(DcMotorEx.class, "shooterL");
 
-        launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        shooterL.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        shooterR.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
 
 
@@ -104,31 +105,39 @@ public class VvhsTeleOp extends LinearOpMode {
             else if(gamepad1.triangle || gamepad2.triangle)
             {
                 intake.setPower(-0.4);
-                launcher.setVelocity(-2000);
+                shooterL.setVelocity(-1700);
+                shooterR.setVelocity(-1700);
+
             }
             else
             {
                 intake.setPower(0);
             }
-//
-////            if(gamepad1.square)
-////            {
-////                transferBlock.setPower(-0.5);
-////            }
-////            else {
-////                transferBlock.setPower(0);
-////            }
-//
+
+            if(gamepad2.square)
+            {
+                transferBlock.setPower(-1);
+            }
+            else if(gamepad2.circle)
+            {
+                transferBlock.setPower((1));
+            }
+            else {
+                transferBlock.setPower(0);
+            }
+
 //            telemetry.addData("Shooter: ", launcher.getVelocity());
-//
-//            if (gamepad2.right_trigger > 0.1)
-//            {
-//                launcher.setVelocity(1700);
-//            }
-//            else
-//            {
-//                launcher.setVelocity(0);
-//            }
+
+            if (gamepad2.right_trigger > 0.1)
+            {
+                shooterR.setVelocity(-1700);
+                shooterL.setVelocity(1700);
+            }
+            else
+            {
+                shooterR.setVelocity(0);
+                shooterL.setVelocity(0);
+            }
 
         }
     }
